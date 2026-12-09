@@ -2,11 +2,11 @@
 INSERT INTO dishes (
     key, sort_order, course, season,
     is_vegetarian, is_seafood, has_pork, is_quick, is_slow_cooked,
-    photo_thumb, photo_card, photo_hero
+    photo_thumb, photo_card, photo_hero, photo_credit
 ) VALUES (
     sqlc.arg(key), sqlc.arg(sort_order)::bigint, sqlc.arg(course), sqlc.arg(season),
     sqlc.arg(is_vegetarian), sqlc.arg(is_seafood), sqlc.arg(has_pork), sqlc.arg(is_quick), sqlc.arg(is_slow_cooked),
-    sqlc.narg(photo_thumb), sqlc.narg(photo_card), sqlc.narg(photo_hero)
+    sqlc.narg(photo_thumb), sqlc.narg(photo_card), sqlc.narg(photo_hero), sqlc.narg(photo_credit)
 )
 RETURNING id;
 
@@ -22,7 +22,8 @@ SET sort_order = sqlc.arg(sort_order)::bigint,
     is_slow_cooked = sqlc.arg(is_slow_cooked),
     photo_thumb = sqlc.narg(photo_thumb),
     photo_card = sqlc.narg(photo_card),
-    photo_hero = sqlc.narg(photo_hero)
+    photo_hero = sqlc.narg(photo_hero),
+    photo_credit = sqlc.narg(photo_credit)
 WHERE id = sqlc.arg(id);
 
 -- name: ImportParkDishOrders :exec

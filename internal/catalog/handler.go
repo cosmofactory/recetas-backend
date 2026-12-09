@@ -21,6 +21,7 @@ const (
 	opGetDish            = "getDish"
 	opGetRecipe          = "getRecipe"
 	opGetSpainWideRecipe = "getSpainWideRecipe"
+	opListPhotoCredits   = "listPhotoCredits"
 )
 
 // Handler implements the catalog operations of the generated strict server.
@@ -136,6 +137,19 @@ func (h *Handler) GetSpainWideRecipe(ctx context.Context, req apigen.GetSpainWid
 	return apigen.GetSpainWideRecipe200JSONResponse{
 		Body:    toAPIRecipe(rc),
 		Headers: apigen.GetSpainWideRecipe200ResponseHeaders(cacheHeaders(recipeETag(version, l, rc))),
+	}, nil
+}
+
+func (h *Handler) ListPhotoCredits(ctx context.Context, req apigen.ListPhotoCreditsRequestObject) (apigen.ListPhotoCreditsResponseObject, error) {
+	l := localeOf(req.Params.Lang)
+	credited, version, err := h.svc.PhotoCredits(ctx, l)
+	if err != nil {
+		h.logFailure(ctx, opListPhotoCredits, err)
+		return apigen.ListPhotoCredits500JSONResponse{InternalJSONResponse: internalBody()}, nil
+	}
+	return apigen.ListPhotoCredits200JSONResponse{
+		Body:    apigen.PhotoCredits{Credits: mapSlice(credited, toAPICreditedPhoto)},
+		Headers: apigen.ListPhotoCredits200ResponseHeaders(cacheHeaders(listETag(version, l))),
 	}, nil
 }
 

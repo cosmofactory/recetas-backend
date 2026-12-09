@@ -1,16 +1,16 @@
 -- name: ImportInsertVariation :one
 -- A Spanish (Spain-wide) variation has no region and a slug.
-INSERT INTO variations (dish_id, region_id, slug, position, recipe_key, photo_thumb, photo_card, photo_hero, score)
+INSERT INTO variations (dish_id, region_id, slug, position, recipe_key, photo_thumb, photo_card, photo_hero, photo_credit, score)
 VALUES (
     sqlc.arg(dish_id), sqlc.narg(region_id), sqlc.narg(slug), sqlc.arg(position)::bigint, sqlc.arg(recipe_key),
-    sqlc.narg(photo_thumb), sqlc.narg(photo_card), sqlc.narg(photo_hero), sqlc.arg(score)
+    sqlc.narg(photo_thumb), sqlc.narg(photo_card), sqlc.narg(photo_hero), sqlc.narg(photo_credit), sqlc.arg(score)
 )
 RETURNING id;
 
 -- name: ImportUpdateVariation :exec
 UPDATE variations
 SET photo_thumb = sqlc.narg(photo_thumb), photo_card = sqlc.narg(photo_card), photo_hero = sqlc.narg(photo_hero),
-    score = sqlc.arg(score)
+    photo_credit = sqlc.narg(photo_credit), score = sqlc.arg(score)
 WHERE id = sqlc.arg(id);
 
 -- name: ImportMoveVariations :exec

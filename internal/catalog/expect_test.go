@@ -26,7 +26,18 @@ func regionName(f catalogtest.Fixture, key string, l catalog.Locale) string {
 }
 
 func domainPhotos(p catalogtest.Photos) catalog.Photos {
-	return catalog.Photos{Thumb: p.Thumb, Card: p.Card, Hero: p.Hero}
+	return catalog.Photos{Thumb: p.Thumb, Card: p.Card, Hero: p.Hero, Credit: domainCredit(p.Credit)}
+}
+
+// domainCredit is nil for a generated photo.
+func domainCredit(c *catalogtest.PhotoCredit) *catalog.PhotoCredit {
+	if c == nil {
+		return nil
+	}
+	return &catalog.PhotoCredit{
+		Author: c.Author, AuthorURL: c.AuthorURL, License: c.License, LicenseURL: c.LicenseURL,
+		SourceURL: c.SourceURL, Title: c.Title, Cropped: c.Cropped,
+	}
 }
 
 func domainRegion(r catalogtest.Region, l catalog.Locale) catalog.Region {

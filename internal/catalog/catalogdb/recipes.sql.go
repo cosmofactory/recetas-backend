@@ -21,6 +21,7 @@ SELECT
     v.photo_thumb,
     v.photo_card,
     v.photo_hero,
+    v.photo_credit,
     dt.name        AS dish_name,
     rt.name        AS region_name,
     vt.name        AS name,
@@ -58,6 +59,7 @@ type GetRecipeByDishRegionRow struct {
 	PhotoThumb   *string `json:"photo_thumb"`
 	PhotoCard    *string `json:"photo_card"`
 	PhotoHero    *string `json:"photo_hero"`
+	PhotoCredit  []byte  `json:"photo_credit"`
 	DishName     *string `json:"dish_name"`
 	RegionName   *string `json:"region_name"`
 	Name         *string `json:"name"`
@@ -89,6 +91,7 @@ func (q *Queries) GetRecipeByDishRegion(ctx context.Context, arg GetRecipeByDish
 		&i.PhotoThumb,
 		&i.PhotoCard,
 		&i.PhotoHero,
+		&i.PhotoCredit,
 		&i.DishName,
 		&i.RegionName,
 		&i.Name,
@@ -112,6 +115,7 @@ SELECT
     v.photo_thumb,
     v.photo_card,
     v.photo_hero,
+    v.photo_credit,
     dt.name        AS dish_name,
     rt.name        AS region_name,
     vt.name        AS name,
@@ -149,6 +153,7 @@ type GetRecipeBySlugRow struct {
 	PhotoThumb   *string `json:"photo_thumb"`
 	PhotoCard    *string `json:"photo_card"`
 	PhotoHero    *string `json:"photo_hero"`
+	PhotoCredit  []byte  `json:"photo_credit"`
 	DishName     *string `json:"dish_name"`
 	RegionName   *string `json:"region_name"`
 	Name         *string `json:"name"`
@@ -179,6 +184,7 @@ func (q *Queries) GetRecipeBySlug(ctx context.Context, arg GetRecipeBySlugParams
 		&i.PhotoThumb,
 		&i.PhotoCard,
 		&i.PhotoHero,
+		&i.PhotoCredit,
 		&i.DishName,
 		&i.RegionName,
 		&i.Name,

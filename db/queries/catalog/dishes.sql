@@ -15,6 +15,7 @@ SELECT
     d.photo_thumb,
     d.photo_card,
     d.photo_hero,
+    d.photo_credit,
     t.name        AS name,
     t.description AS description,
     es.name       AS name_es
@@ -37,6 +38,7 @@ SELECT
     v.photo_thumb,
     v.photo_card,
     v.photo_hero,
+    v.photo_credit,
     v.score,
     t.name        AS name,
     t.description AS description,

@@ -146,6 +146,7 @@ Only when the schema itself is the problem; prefer a forward fix (a new migratio
 `goose down` reverts the latest applied migration and needs its file, so it runs from an image that still contains it: the **newer** image. Stop the newer server first when the down step would break it (see the table).
 
 > **`down` destroys data. Back up first** (prod: the INF-5 backup job, run by hand).
+> - Going down past **00012** drops `dishes.photo_credit` and `variations.photo_credit`: the free-photo credits (restored by re-importing the last bundle).
 > - Going down past **00011** drops `variations.slug` and `variations.position` and restores the `NOT NULL` region and the old `course` values. It refuses (and changes nothing) while a Spanish (`esp`) variation or a `basics` dish exists.
 > - Going down past **00010** drops `recipe_tips` and `recipe_tip_translations`: the recipe tips (restored by re-importing the last bundle).
 > - Going down past **00009** drops `variations.score`: the importance scores (restored by re-importing the last bundle).
@@ -171,6 +172,7 @@ What each Down costs (the BE-6 migration review; every Down passes the round-tri
 
 | Migration | Down | Order and aftermath |
 |-----------|------|---------------------|
+| `00012_photo_credits` | **Destroys data:** drops `dishes.photo_credit` and `variations.photo_credit`, the free-photo credits. | **Roll the image back first:** today's server and importer read the columns, so dropping them under them turns every catalog request and every import into an error. With 00012 still applied, an older image serves no credits, and its importer can't import a bundle with credits (its schema rejects them) and never writes the columns, so a photo it changes keeps its old credit until the next import with a CNT-6 image. After rolling forward no photo has a credit; re-importing the last bundle (dry run first) restores them as dish and variation updates and records a new version. |
 | `00011_spain_wide_variations` | **Refuses** while any Spanish (`esp`, no region) variation or `basics` dish exists, rather than drop them; otherwise drops `variations.slug` and `variations.position` (the bundle order, rebuilt from the bundle) and restores `region_id NOT NULL` and the 3-value `course` check. | **Roll the image back first** (today's server reads the columns), after importing a bundle without Spanish variations or `basics` dishes with the newer image. Until 00011 is down, the old image's importer fails on any new variation (`position` is NOT NULL), so import only after the down. Rolling forward backfills positions in region order; re-importing the last bundle (dry run first) restores the Spanish content. |
 | `00010_create_recipe_tips` | **Destroys data:** drops `recipe_tips` and `recipe_tip_translations`, the recipe tips. | **Roll the image back first:** today's server and importer read the tables, so dropping them under them turns every recipe request and every import into an error. After rolling forward no recipe has tips; re-importing the last bundle (dry run first) restores them as recipe updates and records a new version. |
 | `00009_add_variation_score` | **Destroys data:** drops `variations.score`, the importance scores. | **Roll the image back first:** today's server and importer read the column, so dropping it under them turns every dish and region request into a 500. After rolling forward every score is 0 and lists fall back to editorial order; re-importing the last bundle (dry run first) restores the scores as variation updates and records a new version. |
@@ -189,7 +191,7 @@ What each Down costs (the BE-6 migration review; every Down passes the round-tri
    ```
 
    Without the saved file, set the sequence past the old highest id (from the backup) instead: `SELECT setval('content_versions_id_seq', <old max id>)`. The history is lost, but no ETag is reissued.
-2. **If you took down only 00010 and/or 00009**, re-import the last bundle (dry run first); it shows each recipe with tips and each scored variation as updated.
+2. **If you took down only 00012, 00010 and/or 00009**, re-import the last bundle (dry run first); it shows each credited dish and variation, each recipe with tips and each scored variation as updated.
 3. **If you went below 00008** (00007 or lower), re-import the last bundle (on demo `testdata/content.design.json`), dry run first. It recreates the catalog and records a new version.
 4. Check health and an ETag (see [Import content](#import-content)).
 

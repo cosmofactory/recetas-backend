@@ -88,6 +88,10 @@ func loadDishes(ctx context.Context, q *catalogdb.Queries) (map[string]storedDis
 	}
 	out := make(map[string]storedDish, len(rows))
 	for _, r := range rows {
+		credit, err := creditFromColumn(r.PhotoCredit)
+		if err != nil {
+			return nil, fmt.Errorf("dish %s: %w", r.Key, err)
+		}
 		out[r.Key] = storedDish{id: r.ID, order: int(r.SortOrder), value: Dish{
 			Key:         r.Key,
 			Name:        Text{r.NameEn, r.NameEs, r.NameRu},
@@ -95,7 +99,7 @@ func loadDishes(ctx context.Context, q *catalogdb.Queries) (map[string]storedDis
 			Flags:       Flags{r.IsVegetarian, r.IsSeafood, r.HasPork, r.IsQuick, r.IsSlowCooked},
 			Course:      r.Course,
 			Season:      r.Season,
-			Photos:      &Photos{Thumb: r.PhotoThumb, Card: r.PhotoCard, Hero: r.PhotoHero},
+			Photos:      &Photos{Thumb: r.PhotoThumb, Card: r.PhotoCard, Hero: r.PhotoHero, Credit: credit},
 		}}
 	}
 	return out, nil
@@ -108,13 +112,17 @@ func loadVariations(ctx context.Context, q *catalogdb.Queries) (map[string]store
 	}
 	out := make(map[string]storedVariation, len(rows))
 	for _, r := range rows {
+		credit, err := creditFromColumn(r.PhotoCredit)
+		if err != nil {
+			return nil, fmt.Errorf("variation %s: %w", r.RecipeKey, err)
+		}
 		out[r.RecipeKey] = storedVariation{id: r.ID, dishKey: r.DishKey, position: int(r.Position), variation: Variation{
 			RegionKey:     storedRegionKey(r.RegionKey),
 			VariationSlug: valueOr(r.Slug),
 			RecipeKey:     r.RecipeKey,
 			Name:          Text{r.NameEn, r.NameEs, r.NameRu},
 			Description:   Text{r.DescriptionEn, r.DescriptionEs, r.DescriptionRu},
-			Photos:        &Photos{Thumb: r.PhotoThumb, Card: r.PhotoCard, Hero: r.PhotoHero},
+			Photos:        &Photos{Thumb: r.PhotoThumb, Card: r.PhotoCard, Hero: r.PhotoHero, Credit: credit},
 			Score:         r.Score,
 		}}
 	}

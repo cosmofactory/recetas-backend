@@ -13,8 +13,19 @@ import (
 // the fixture (not from the domain expectations) so the handler mapping is
 // checked independently.
 
+// apiPhotos always sends credit: null for a generated photo (CNT-6).
 func apiPhotos(p catalogtest.Photos) apigen.Photos {
-	return apigen.Photos{Thumb: p.Thumb, Card: p.Card, Hero: p.Hero}
+	return apigen.Photos{Thumb: p.Thumb, Card: p.Card, Hero: p.Hero, Credit: apiCredit(p.Credit)}
+}
+
+func apiCredit(c *catalogtest.PhotoCredit) *apigen.PhotoCredit {
+	if c == nil {
+		return nil
+	}
+	return &apigen.PhotoCredit{
+		Author: c.Author, AuthorUrl: c.AuthorURL, License: c.License, LicenseUrl: c.LicenseURL,
+		SourceUrl: c.SourceURL, Title: c.Title, Cropped: c.Cropped,
+	}
 }
 
 func apiRegion(r catalogtest.Region, loc string) apigen.Region {

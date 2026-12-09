@@ -41,23 +41,27 @@ func (w *writer) writeDish(ctx context.Context, dw dishWrite) error {
 
 func (w *writer) saveDishRow(ctx context.Context, dw dishWrite) (int64, error) {
 	d, photos := dw.value, photoKeys(dw.value.Photos)
+	credit, err := creditColumn(photos.Credit)
+	if err != nil {
+		return 0, err
+	}
 	if dw.id == 0 {
 		return w.q.ImportInsertDish(ctx, catalogdb.ImportInsertDishParams{
 			Key: d.Key, SortOrder: int64(dw.order), Course: d.Course, Season: d.Season,
 			IsVegetarian: d.Flags.Vegetarian, IsSeafood: d.Flags.Seafood, HasPork: d.Flags.Pork,
 			IsQuick: d.Flags.Quick, IsSlowCooked: d.Flags.SlowCooked,
-			PhotoThumb: photos.Thumb, PhotoCard: photos.Card, PhotoHero: photos.Hero,
+			PhotoThumb: photos.Thumb, PhotoCard: photos.Card, PhotoHero: photos.Hero, PhotoCredit: credit,
 		})
 	}
 	return dw.id, w.q.ImportUpdateDish(ctx, catalogdb.ImportUpdateDishParams{
 		ID: dw.id, SortOrder: int64(dw.order), Course: d.Course, Season: d.Season,
 		IsVegetarian: d.Flags.Vegetarian, IsSeafood: d.Flags.Seafood, HasPork: d.Flags.Pork,
 		IsQuick: d.Flags.Quick, IsSlowCooked: d.Flags.SlowCooked,
-		PhotoThumb: photos.Thumb, PhotoCard: photos.Card, PhotoHero: photos.Hero,
+		PhotoThumb: photos.Thumb, PhotoCard: photos.Card, PhotoHero: photos.Hero, PhotoCredit: credit,
 	})
 }
 
-// photoKeys reads nil photos as no photo in any role.
+// photoKeys reads nil photos as no photo in any role, and no credit.
 func photoKeys(p *Photos) Photos {
 	if p == nil {
 		return Photos{}

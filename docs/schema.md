@@ -1,6 +1,6 @@
 # Database schema
 
-Written by hand from `db/migrations/` (00002–00011); the migrations are the source of truth.
+Written by hand from `db/migrations/` (00002–00012); the migrations are the source of truth.
 
 ## Conventions
 
@@ -14,9 +14,9 @@ Every human-readable field lives in a `*_translations` table keyed by its parent
 | `regions` | `id` | `key` unique slug, `sort_order` unique, `tile_color` `#RRGGBB`, timestamps |
 | `region_translations` | `(region_id, locale)` | `name`, `map_label`, `description` |
 | `region_regional_dishes` | `(region_id, position)` | `name` (untranslated) |
-| `dishes` | `id` | `key` unique slug, `sort_order` unique, `course` (`tapas\|mains\|desserts\|basics`), `season` (`summer\|winter\|easter\|all`), flags `is_vegetarian`, `is_seafood`, `has_pork`, `is_quick`, `is_slow_cooked` (default false), nullable `photo_thumb`/`photo_card`/`photo_hero`, timestamps |
+| `dishes` | `id` | `key` unique slug, `sort_order` unique, `course` (`tapas\|mains\|desserts\|basics`), `season` (`summer\|winter\|easter\|all`), flags `is_vegetarian`, `is_seafood`, `has_pork`, `is_quick`, `is_slow_cooked` (default false), nullable `photo_thumb`/`photo_card`/`photo_hero`, nullable `photo_credit jsonb` (see below), timestamps |
 | `dish_translations` | `(dish_id, locale)` | `name`, `description` |
-| `variations` | `id` | `dish_id`, nullable `region_id` (NULL for a Spanish variation), unique `(dish_id, region_id)`, nullable `slug` (set exactly when `region_id` is NULL; unique `(dish_id, slug)` among Spanish variations), `position` (`> 0`, unique `(dish_id, position)`, deferrable), `recipe_key` unique slug, nullable photo keys, `score double precision` default 0, `>= 0` |
+| `variations` | `id` | `dish_id`, nullable `region_id` (NULL for a Spanish variation), unique `(dish_id, region_id)`, nullable `slug` (set exactly when `region_id` is NULL; unique `(dish_id, slug)` among Spanish variations), `position` (`> 0`, unique `(dish_id, position)`, deferrable), `recipe_key` unique slug, nullable photo keys and `photo_credit jsonb`, `score double precision` default 0, `>= 0` |
 | `variation_translations` | `(variation_id, locale)` | `name`, `description` |
 | `recipes` | `id` | `variation_id` unique (1:1), `time_minutes > 0`, `base_servings` 1–20 |
 | `recipe_translations` | `(recipe_id, locale)` | `time_note` (optional per recipe) |
@@ -29,6 +29,8 @@ Every human-readable field lives in a `*_translations` table keyed by its parent
 | `content_versions` | `id` | `imported_at`, `source`, `checksum`; the latest row feeds the API ETag |
 
 Positions are 1-based.
+
+`photo_credit` (00012, CNT-6) is the credit of a free photo, covering every photo role of its dish or variation; NULL means a generated photo or none. It holds the bundle's credit object as is (`{"author", "authorUrl", "license", "licenseUrl", "sourceUrl", "title", "cropped"}`, `authorUrl` and `title` may be null); a check requires an object with `author`, `license`, `licenseUrl`, `sourceUrl` and `cropped`. It's `jsonb` rather than seven columns per table because it's always read and written whole, never filtered or joined on, and its rules (licence codes, URL schemes) are the importer's.
 
 ## ERD
 

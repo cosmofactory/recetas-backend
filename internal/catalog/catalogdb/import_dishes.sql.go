@@ -22,11 +22,11 @@ const importInsertDish = `-- name: ImportInsertDish :one
 INSERT INTO dishes (
     key, sort_order, course, season,
     is_vegetarian, is_seafood, has_pork, is_quick, is_slow_cooked,
-    photo_thumb, photo_card, photo_hero
+    photo_thumb, photo_card, photo_hero, photo_credit
 ) VALUES (
     $1, $2::bigint, $3, $4,
     $5, $6, $7, $8, $9,
-    $10, $11, $12
+    $10, $11, $12, $13
 )
 RETURNING id
 `
@@ -44,6 +44,7 @@ type ImportInsertDishParams struct {
 	PhotoThumb   *string `json:"photo_thumb"`
 	PhotoCard    *string `json:"photo_card"`
 	PhotoHero    *string `json:"photo_hero"`
+	PhotoCredit  []byte  `json:"photo_credit"`
 }
 
 func (q *Queries) ImportInsertDish(ctx context.Context, arg ImportInsertDishParams) (int64, error) {
@@ -60,6 +61,7 @@ func (q *Queries) ImportInsertDish(ctx context.Context, arg ImportInsertDishPara
 		arg.PhotoThumb,
 		arg.PhotoCard,
 		arg.PhotoHero,
+		arg.PhotoCredit,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -89,8 +91,9 @@ SET sort_order = $1::bigint,
     is_slow_cooked = $8,
     photo_thumb = $9,
     photo_card = $10,
-    photo_hero = $11
-WHERE id = $12
+    photo_hero = $11,
+    photo_credit = $12
+WHERE id = $13
 `
 
 type ImportUpdateDishParams struct {
@@ -105,6 +108,7 @@ type ImportUpdateDishParams struct {
 	PhotoThumb   *string `json:"photo_thumb"`
 	PhotoCard    *string `json:"photo_card"`
 	PhotoHero    *string `json:"photo_hero"`
+	PhotoCredit  []byte  `json:"photo_credit"`
 	ID           int64   `json:"id"`
 }
 
@@ -121,6 +125,7 @@ func (q *Queries) ImportUpdateDish(ctx context.Context, arg ImportUpdateDishPara
 		arg.PhotoThumb,
 		arg.PhotoCard,
 		arg.PhotoHero,
+		arg.PhotoCredit,
 		arg.ID,
 	)
 	return err

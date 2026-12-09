@@ -44,11 +44,25 @@ type Recipe struct {
 }
 
 // Photos are media object key prefixes (stack.md X3:
-// dishes/<dishKey>[/<regionKey>]/<role>-<hash>); nil = no photo yet.
+// dishes/<dishKey>[/<regionKey>]/<role>-<hash>); nil = no photo yet. Credit
+// is set for a free photo (CNT-6, D-CNT6-3); nil = a generated photo.
 type Photos struct {
-	Thumb *string
-	Card  *string
-	Hero  *string
+	Thumb  *string
+	Card   *string
+	Hero   *string
+	Credit *PhotoCredit
+}
+
+// PhotoCredit is a free photo's author and licence (D-CNT6-2). AuthorURL and
+// Title may be nil; the rest is always set.
+type PhotoCredit struct {
+	Author     string
+	AuthorURL  *string
+	License    string
+	LicenseURL string
+	SourceURL  string
+	Title      *string
+	Cropped    bool
 }
 
 type Variation struct {

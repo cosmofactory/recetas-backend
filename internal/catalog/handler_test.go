@@ -46,6 +46,9 @@ func endpoints() []endpoint {
 		{"getRecipe", "/v1/dishes/tortilla/variations/gal/recipe", recipeETag("tortilla", "gal"), func(t *testing.T, rec *httptest.ResponseRecorder, loc string) (any, any) {
 			return decodeStrict[apigen.Recipe](t, rec), apiRecipe(t, recipePair{"tortilla", "gal"}, loc)
 		}},
+		{"listPhotoCredits", "/v1/photo-credits", listETag, func(t *testing.T, rec *httptest.ResponseRecorder, loc string) (any, any) {
+			return decodeStrict[photoCreditsBody](t, rec), apiPhotoCredits(loc)
+		}},
 	}
 }
 
@@ -310,6 +313,8 @@ func failingCalls() []failingCall {
 		{"/v1/dishes/tortilla?lang=ru", methodDishes},
 		{"/v1/dishes/tortilla/variations/gal/recipe?lang=ru", methodRecipe},
 		{"/v1/dishes/tortilla/variations/gal/recipe?lang=ru", methodContentVersion},
+		{"/v1/photo-credits?lang=ru", methodDishes},
+		{"/v1/photo-credits?lang=ru", methodContentVersion},
 	}
 }
 

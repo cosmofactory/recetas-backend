@@ -157,6 +157,9 @@ func TestRegister_LangValidation(t *testing.T) {
 		{name: "unknown lang on detail route", target: "/v1/dishes/tortilla?lang=fr", wantStatus: http.StatusBadRequest, wantCode: "bad_request"},
 		{name: "unknown lang on recipe route", target: "/v1/dishes/tortilla/variations/gal/recipe?lang=de", wantStatus: http.StatusBadRequest, wantCode: "bad_request"},
 		{name: "unknown lang on spain-wide recipe route", target: "/v1/dishes/allioli/variations/esp/allioli-de-morter/recipe?lang=de", wantStatus: http.StatusBadRequest, wantCode: "bad_request"},
+		{name: "lang ru on photo credits route", target: "/v1/photo-credits?lang=ru", wantStatus: http.StatusNotImplemented, wantCode: "not_implemented"},
+		{name: "no lang on photo credits route", target: "/v1/photo-credits", wantStatus: http.StatusNotImplemented, wantCode: "not_implemented"},
+		{name: "unknown lang on photo credits route", target: "/v1/photo-credits?lang=fr", wantStatus: http.StatusBadRequest, wantCode: "bad_request"},
 		{name: "lang es on spain-wide recipe route", target: "/v1/dishes/allioli/variations/esp/allioli-de-morter/recipe?lang=es", wantStatus: http.StatusNotImplemented, wantCode: "not_implemented"},
 	}
 	for _, tt := range tests {

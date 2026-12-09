@@ -37,7 +37,7 @@ servers:
 
 tags:
   - name: catalog
-    description: Regions, dishes, variations and recipes.
+    description: Regions, dishes, variations, recipes and photo credits.
   - name: ops
     description: Operational endpoints. Documented here, served by their own handlers.
 
@@ -222,6 +222,37 @@ paths:
         '500':
           $ref: '#/components/responses/Internal'
 
+  /v1/photo-credits:
+    get:
+      operationId: listPhotoCredits
+      tags: [catalog]
+      summary: Every credited (free) variation photo, for the Credits page.
+      description: |
+        Lists the variations whose photos are free photos with a credit
+        (CNT-6, D-CNT6-3), in dish order, then the dish's variation order.
+        Variations with generated photos (`credit` null) are left out, and so
+        are dish-level credits: the list is per variation.
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The credited variation photos.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoCredits'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/Internal'
+
   /healthz:
     get:
       operationId: getHealth
@@ -381,7 +412,7 @@ components:
         Key prefixes in the media CDN (stack.md X3), e.g.
         `dishes/tortilla/gal/hero-3f9a1c2b`. The frontend appends
         `-<width>w.<ext>` and builds the `srcset`. `null` when there is no photo.
-      required: [thumb, card, hero]
+      required: [thumb, card, hero, credit]
       properties:
         thumb:
           type: string
@@ -395,6 +426,95 @@ components:
           type: string
           nullable: true
           description: 16:9, widths 800 and 1600.
+        credit:
+          description: The author and licence of a free photo (CNT-6); `null` for a generated photo or no photo. It covers every role.
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/PhotoCredit'
+
+    PhotoCredit:
+      type: object
+      additionalProperties: false
+      description: |
+        Credit of a free photo (CNT-6, D-CNT6-2, D-CNT6-3), the same in every
+        locale: licence codes and names are never translated. The site shows
+        "Photo: {author} · {licence}", the author linked to `sourceUrl`, the
+        licence to `licenseUrl`, plus " · cropped" when `cropped`.
+      required: [author, authorUrl, license, licenseUrl, sourceUrl, title, cropped]
+      properties:
+        author:
+          type: string
+        authorUrl:
+          type: string
+          pattern: '^https?://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*(:[0-9]{1,5})?([/?#][!-~]*)?$'
+          nullable: true
+          description: The author's profile page (http or https); `null` when the source has none.
+        license:
+          type: string
+          pattern: '^(CC0-1\.0|PDM-1\.0|CC-BY(-SA)?-(2\.0|2\.5|3\.0|4\.0))$'
+          description: SPDX-style code; CC0, the Public Domain Mark, CC BY or CC BY-SA 2.0-4.0.
+          example: CC-BY-SA-4.0
+        licenseUrl:
+          type: string
+          pattern: '^https://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*(:[0-9]{1,5})?([/?#][!-~]*)?$'
+          description: The licence deed (https).
+        sourceUrl:
+          type: string
+          pattern: '^https://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*(:[0-9]{1,5})?([/?#][!-~]*)?$'
+          description: The photo's page at its source, e.g. Wikimedia Commons (https).
+        title:
+          type: string
+          nullable: true
+          description: The photo's title at its source; `null` when it has none.
+        cropped:
+          type: boolean
+          description: The site shows a crop of the original.
+
+    PhotoCredits:
+      type: object
+      additionalProperties: false
+      description: The Credits page's list, wrapped in an object.
+      required: [credits]
+      properties:
+        credits:
+          type: array
+          description: In dish order, then the dish's variation order. Empty before the first import or when no photo is free.
+          items:
+            $ref: '#/components/schemas/CreditedPhoto'
+
+    CreditedPhoto:
+      type: object
+      additionalProperties: false
+      description: One variation whose photos are a credited free photo, named as on its recipe page.
+      required: [dishKey, dishName, dishNameEs, regionKey, regionName, variationSlug, recipeKey, name, nameEs, credit]
+      properties:
+        dishKey:
+          $ref: '#/components/schemas/Slug'
+        dishName:
+          type: string
+        dishNameEs:
+          type: string
+        regionKey:
+          $ref: '#/components/schemas/Slug'
+        regionName:
+          type: string
+          nullable: true
+          description: The region's name; `null` exactly when `regionKey` is `esp`.
+        variationSlug:
+          type: string
+          nullable: true
+          pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+          maxLength: 64
+          description: Set exactly when `regionKey` is `esp`; `null` for a regional variation.
+        recipeKey:
+          $ref: '#/components/schemas/Slug'
+        name:
+          type: string
+          description: The variation name.
+        nameEs:
+          type: string
+        credit:
+          $ref: '#/components/schemas/PhotoCredit'
 
     Region:
       type: object

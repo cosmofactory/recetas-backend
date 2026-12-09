@@ -19,24 +19,25 @@ func (q *Queries) ImportDeleteVariations(ctx context.Context, ids []int64) error
 }
 
 const importInsertVariation = `-- name: ImportInsertVariation :one
-INSERT INTO variations (dish_id, region_id, slug, position, recipe_key, photo_thumb, photo_card, photo_hero, score)
+INSERT INTO variations (dish_id, region_id, slug, position, recipe_key, photo_thumb, photo_card, photo_hero, photo_credit, score)
 VALUES (
     $1, $2, $3, $4::bigint, $5,
-    $6, $7, $8, $9
+    $6, $7, $8, $9, $10
 )
 RETURNING id
 `
 
 type ImportInsertVariationParams struct {
-	DishID     int64   `json:"dish_id"`
-	RegionID   *int64  `json:"region_id"`
-	Slug       *string `json:"slug"`
-	Position   int64   `json:"position"`
-	RecipeKey  string  `json:"recipe_key"`
-	PhotoThumb *string `json:"photo_thumb"`
-	PhotoCard  *string `json:"photo_card"`
-	PhotoHero  *string `json:"photo_hero"`
-	Score      float64 `json:"score"`
+	DishID      int64   `json:"dish_id"`
+	RegionID    *int64  `json:"region_id"`
+	Slug        *string `json:"slug"`
+	Position    int64   `json:"position"`
+	RecipeKey   string  `json:"recipe_key"`
+	PhotoThumb  *string `json:"photo_thumb"`
+	PhotoCard   *string `json:"photo_card"`
+	PhotoHero   *string `json:"photo_hero"`
+	PhotoCredit []byte  `json:"photo_credit"`
+	Score       float64 `json:"score"`
 }
 
 // A Spanish (Spain-wide) variation has no region and a slug.
@@ -50,6 +51,7 @@ func (q *Queries) ImportInsertVariation(ctx context.Context, arg ImportInsertVar
 		arg.PhotoThumb,
 		arg.PhotoCard,
 		arg.PhotoHero,
+		arg.PhotoCredit,
 		arg.Score,
 	)
 	var id int64
@@ -81,16 +83,17 @@ func (q *Queries) ImportMoveVariations(ctx context.Context, arg ImportMoveVariat
 const importUpdateVariation = `-- name: ImportUpdateVariation :exec
 UPDATE variations
 SET photo_thumb = $1, photo_card = $2, photo_hero = $3,
-    score = $4
-WHERE id = $5
+    photo_credit = $4, score = $5
+WHERE id = $6
 `
 
 type ImportUpdateVariationParams struct {
-	PhotoThumb *string `json:"photo_thumb"`
-	PhotoCard  *string `json:"photo_card"`
-	PhotoHero  *string `json:"photo_hero"`
-	Score      float64 `json:"score"`
-	ID         int64   `json:"id"`
+	PhotoThumb  *string `json:"photo_thumb"`
+	PhotoCard   *string `json:"photo_card"`
+	PhotoHero   *string `json:"photo_hero"`
+	PhotoCredit []byte  `json:"photo_credit"`
+	Score       float64 `json:"score"`
+	ID          int64   `json:"id"`
 }
 
 func (q *Queries) ImportUpdateVariation(ctx context.Context, arg ImportUpdateVariationParams) error {
@@ -98,6 +101,7 @@ func (q *Queries) ImportUpdateVariation(ctx context.Context, arg ImportUpdateVar
 		arg.PhotoThumb,
 		arg.PhotoCard,
 		arg.PhotoHero,
+		arg.PhotoCredit,
 		arg.Score,
 		arg.ID,
 	)

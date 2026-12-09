@@ -23,6 +23,7 @@ SELECT
     d.photo_thumb,
     d.photo_card,
     d.photo_hero,
+    d.photo_credit,
     t.name        AS name,
     t.description AS description,
     es.name       AS name_es
@@ -53,6 +54,7 @@ type ListDishesRow struct {
 	PhotoThumb   *string `json:"photo_thumb"`
 	PhotoCard    *string `json:"photo_card"`
 	PhotoHero    *string `json:"photo_hero"`
+	PhotoCredit  []byte  `json:"photo_credit"`
 	Name         *string `json:"name"`
 	Description  *string `json:"description"`
 	NameEs       *string `json:"name_es"`
@@ -83,6 +85,7 @@ func (q *Queries) ListDishes(ctx context.Context, arg ListDishesParams) ([]ListD
 			&i.PhotoThumb,
 			&i.PhotoCard,
 			&i.PhotoHero,
+			&i.PhotoCredit,
 			&i.Name,
 			&i.Description,
 			&i.NameEs,
@@ -106,6 +109,7 @@ SELECT
     v.photo_thumb,
     v.photo_card,
     v.photo_hero,
+    v.photo_credit,
     v.score,
     t.name        AS name,
     t.description AS description,
@@ -133,6 +137,7 @@ type ListVariationsRow struct {
 	PhotoThumb  *string `json:"photo_thumb"`
 	PhotoCard   *string `json:"photo_card"`
 	PhotoHero   *string `json:"photo_hero"`
+	PhotoCredit []byte  `json:"photo_credit"`
 	Score       float64 `json:"score"`
 	Name        *string `json:"name"`
 	Description *string `json:"description"`
@@ -159,6 +164,7 @@ func (q *Queries) ListVariations(ctx context.Context, arg ListVariationsParams) 
 			&i.PhotoThumb,
 			&i.PhotoCard,
 			&i.PhotoHero,
+			&i.PhotoCredit,
 			&i.Score,
 			&i.Name,
 			&i.Description,

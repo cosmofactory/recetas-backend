@@ -38,6 +38,10 @@ func (Stub) GetSpainWideRecipe(context.Context, apigen.GetSpainWideRecipeRequest
 	return notImplemented{}, nil
 }
 
+func (Stub) ListPhotoCredits(context.Context, apigen.ListPhotoCreditsRequestObject) (apigen.ListPhotoCreditsResponseObject, error) {
+	return notImplemented{}, nil
+}
+
 type notImplemented struct{}
 
 func (notImplemented) write(w http.ResponseWriter) error {
@@ -51,5 +55,8 @@ func (r notImplemented) VisitListDishesResponse(w http.ResponseWriter) error  { 
 func (r notImplemented) VisitGetDishResponse(w http.ResponseWriter) error     { return r.write(w) }
 func (r notImplemented) VisitGetRecipeResponse(w http.ResponseWriter) error   { return r.write(w) }
 func (r notImplemented) VisitGetSpainWideRecipeResponse(w http.ResponseWriter) error {
+	return r.write(w)
+}
+func (r notImplemented) VisitListPhotoCreditsResponse(w http.ResponseWriter) error {
 	return r.write(w)
 }
