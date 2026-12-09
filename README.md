@@ -52,9 +52,11 @@ The contract is [`api/openapi.yaml`](api/openapi.yaml), also served at `GET /ope
 | `GET /v1/dishes` | every dish, with its variations in region order |
 | `GET /v1/dishes/{dishKey}` | one dish with its variations |
 | `GET /v1/dishes/{dishKey}/variations/{regionKey}/recipe` | the recipe of that variation |
+| `GET /v1/dishes/{dishKey}/variations/esp/{variationSlug}/recipe` | the recipe of a Spanish (Spain-wide) variation |
+| `GET /v1/photo-credits` | `{"credits":[…]}`: every variation whose photo is a credited free photo, in dish order |
 | `GET /healthz` | 200 `{"status":"ok"}`, or 503 `{"status":"degraded","checks":{"db":"timeout\|unavailable"}}` |
 
-Responses carry a weak `ETag` that changes with every content import, and `Cache-Control: public, max-age=60, stale-while-revalidate=600`; a matching `If-None-Match` gets a 304. Errors are `{"error":{"code":"...","message":"..."}}`, unknown keys and paths a 404. Before the first import the lists are empty and the details 404.
+Responses carry a weak `ETag` that changes with every content import, and `Cache-Control: public, max-age=60, stale-while-revalidate=600`; a matching `If-None-Match` gets a 304. Errors are `{"error":{"code":"...","message":"..."}}`, unknown keys and paths a 404. Before the first import the lists are empty and the details 404. Every `photos` object carries `credit`: the author and licence of a free photo, or `null` for a generated one.
 
 Content never arrives through the API: the content pipeline hands a JSON bundle to the import CLI (`/app/import` in the image), which validates it and replaces the catalog in one transaction. See [`docs/content-import.md`](docs/content-import.md).
 

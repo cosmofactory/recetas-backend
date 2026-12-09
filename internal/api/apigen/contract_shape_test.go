@@ -72,3 +72,39 @@ func TestContractShape_CourseHasBasics(t *testing.T) {
 		t.Errorf("got Course %q invalid, want valid", apigen.Basics)
 	}
 }
+
+// Photos carry a nullable credit (CNT-6, D-CNT6-3): null for a generated
+// photo, the author and licence for a free one. authorUrl and title are
+// nullable; the rest is required.
+func TestContractShape_PhotosHaveANullableCredit(t *testing.T) {
+	t.Parallel()
+
+	generated := apigen.Photos{Hero: strp("dishes/tortilla/hero-9c0d1e2f")}
+	if generated.Credit != nil {
+		t.Errorf("got Photos.Credit %+v on a zero value, want nil", generated.Credit)
+	}
+
+	credit := apigen.PhotoCredit{
+		Author:     "María Fernández",
+		AuthorUrl:  nil,
+		License:    "CC-BY-SA-4.0",
+		LicenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+		SourceUrl:  "https://commons.wikimedia.org/wiki/File:Tortilla_de_Betanzos.jpg",
+		Title:      nil,
+		Cropped:    true,
+	}
+	free := apigen.Photos{Hero: strp("dishes/tortilla/gal/hero-1c2d3e4f"), Credit: &credit}
+	if got, want := free.Credit.License, "CC-BY-SA-4.0"; got != want {
+		t.Errorf("got PhotoCredit.License %q, want %q", got, want)
+	}
+}
+
+func TestContractShape_ListPhotoCreditsTakesLang(t *testing.T) {
+	t.Parallel()
+
+	lang := apigen.Ru
+	req := apigen.ListPhotoCreditsRequestObject{Params: apigen.ListPhotoCreditsParams{Lang: &lang}}
+	if got := *req.Params.Lang; got != apigen.Ru {
+		t.Errorf("got lang %q, want %q", got, apigen.Ru)
+	}
+}

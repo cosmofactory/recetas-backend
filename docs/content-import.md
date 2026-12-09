@@ -18,7 +18,11 @@ The schema is [`api/content-bundle.schema.json`](../api/content-bundle.schema.js
     { "key": "tortilla", "name": {…}, "description": {…},
       "flags": {"vegetarian": true, "seafood": false, "pork": false, "quick": true, "slowCooked": false},
       "course": "tapas", "season": "all",   // course: tapas|mains|desserts|basics
-      "photos": {"thumb": "dishes/tortilla/thumb-1a2b3c4d", "card": null, "hero": null},
+      "photos": {"thumb": "dishes/tortilla/thumb-1a2b3c4d", "card": null, "hero": null,
+        "credit": {"author": "Juan Pérez", "authorUrl": null, "license": "CC0-1.0",   // optional, free photos only
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tortilla_de_patatas.jpg",
+          "title": null, "cropped": true}},
       "variations": [
         { "regionKey": "gal", "recipeKey": "tortilla-gal", "name": {…}, "description": {…}, "photos": null,
           "score": 12.5 },  // optional hidden importance score, default 0
@@ -38,6 +42,13 @@ The schema is [`api/content-bundle.schema.json`](../api/content-bundle.schema.js
 
 - Every human-readable text is an object with `en`, `es` and `ru`. All three are required, and there is no fallback to another locale.
 - `photos` (on dishes and variations), `timeNote` and an ingredient's `unit` are optional and may be `null`. A missing or `null` photo role means there's no photo yet, and the frontend shows its placeholder. A `null` unit is a counted item.
+- `credit` on a `photos` object (CNT-6) is optional: set for a free photo (Wikimedia Commons, Openverse), missing or `null` for a generated one, which gets no credit line. A missing and a `null` credit are the same content and checksum, so bundles from before credits re-import as `no changes`; `schemaVersion` stays 1. One credit covers every photo role of its dish or variation, so it needs at least one photo key. Fields:
+  - `author` (required, 1–500 characters, not blank) and `authorUrl` (optional, `null` when the source has no author page; `http` or `https`);
+  - `license` (required): `CC0-1.0`, `PDM-1.0` (Public Domain Mark), `CC-BY-<v>` or `CC-BY-SA-<v>` with `<v>` one of `2.0`, `2.5`, `3.0`, `4.0` (D-CNT6-2); anything else (NC, ND, GFDL, other versions, other spellings) is rejected;
+  - `licenseUrl` (required, the licence deed) and `sourceUrl` (required, the photo's page at its source), both `https`;
+  - `title` (optional, at most 500 characters, `null` when the source has none) and `cropped` (required boolean: the site shows a crop of the original, and the credit line says so).
+
+  URLs are absolute, at most 2048 characters, with a host and no whitespace. The API returns the credit unchanged in every locale (`Photos.credit`, `null` for a generated photo) and lists the credited variations at `GET /v1/photo-credits` for the Credits page; dish-level credits aren't listed there.
 - `tips` on a recipe is optional: at most 3 texts, shown in order after the steps. A missing list and `[]` are the same content and checksum (no tips); `null` is rejected. Length and wording rules for tips are the content pipeline's (D-CNT2-3); the importer only requires every locale to be non-blank.
 - Variations of a dish are listed in region order whatever their order in the bundle, then its Spanish variations in bundle order. All variations are equal: there is no primary variation.
 - **Spanish (Spain-wide) variations** (BE-9) belong to no region: `regionKey` is the reserved key `esp`, which is never a region. A dish may have any number of them, beside regional ones or on their own, each with its own recipe.
@@ -61,7 +72,8 @@ Checked by the schema:
 - The input is a JSON object of at most 16 MiB, with no unknown fields at any level and every required field present with the right type.
 - `course` is `tapas|mains|desserts|basics`, `season` is `summer|winter|easter|all`, `unit` is `g|ml|tsp` or `null`.
 - Lists are bounded: 1–100 regions, 1–500 dishes, 1–100 variations per dish, 1–10000 recipes, 1–100 ingredients, 1–100 steps and 0–3 tips per recipe, and at most 20 regional dishes per region.
-- Texts are 1–4000 characters, regional dish names 1–200, photo keys at most 256.
+- Texts are 1–4000 characters, regional dish names 1–200, photo keys at most 256, credit authors and titles at most 500, credit URLs at most 2048.
+- A photo `credit`, when present, is an object with `author`, `license`, `licenseUrl`, `sourceUrl` and `cropped`, and optionally `authorUrl` and `title` (each may be `null`); the licence code and URL schemes are as above.
 - A variation's `variationSlug`, when present, is a slug of at most 64 characters.
 - A variation's `score`, when present, is a number from 0 to 1000000 (`null` is rejected).
 - A recipe's `tips`, when present, is an array (`null` is rejected).
@@ -78,6 +90,7 @@ Checked after the schema (semantic rules):
 - `timeMinutes` is 1–10080, `baseServings` is 1–20, and `quantity`, after rounding to 3 decimal places, is above 0 and at most 9999999 (so `1e-10` is rejected).
 - No text in any locale is blank (empty or whitespace only), and neither is a regional dish name.
 - Photo keys follow the media convention (stack.md X3, INF-4): `dishes/<dishKey>/<role>-<hash>` for a dish and `dishes/<dishKey>/<regionKey>/<role>-<hash>` for a regional variation and `dishes/<dishKey>/esp-<variationSlug>/<role>-<hash>` for a Spanish one (D-ESP-7), where `<role>` is the field's own role (`thumb`, `card` or `hero`) and `<hash>` is 8–64 lowercase hex digits. There's no leading slash and no file extension, because widths and formats are implied by X3.
+- A photo `credit` sits beside at least one photo key, its `author` isn't blank, and its licence code and URLs follow the schema's rules (checked again, so a bundle built in code can't bypass them).
 
 ## Import semantics
 

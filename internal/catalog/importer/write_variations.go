@@ -62,6 +62,10 @@ func (w *writer) moveVariations(ctx context.Context, writes []variationWrite) er
 
 func (w *writer) saveVariationRow(ctx context.Context, vw variationWrite) (int64, error) {
 	v, photos := vw.variation, photoKeys(vw.variation.Photos)
+	credit, err := creditColumn(photos.Credit)
+	if err != nil {
+		return 0, err
+	}
 	if vw.id == 0 {
 		regionID, slug := w.placeOf(v)
 		return w.q.ImportInsertVariation(ctx, catalogdb.ImportInsertVariationParams{
@@ -71,13 +75,13 @@ func (w *writer) saveVariationRow(ctx context.Context, vw variationWrite) (int64
 			Position:   int64(vw.position),
 			RecipeKey:  v.RecipeKey,
 			Score:      v.Score,
-			PhotoThumb: photos.Thumb, PhotoCard: photos.Card, PhotoHero: photos.Hero,
+			PhotoThumb: photos.Thumb, PhotoCard: photos.Card, PhotoHero: photos.Hero, PhotoCredit: credit,
 		})
 	}
 	return vw.id, w.q.ImportUpdateVariation(ctx, catalogdb.ImportUpdateVariationParams{
 		ID:         vw.id,
 		Score:      v.Score,
-		PhotoThumb: photos.Thumb, PhotoCard: photos.Card, PhotoHero: photos.Hero,
+		PhotoThumb: photos.Thumb, PhotoCard: photos.Card, PhotoHero: photos.Hero, PhotoCredit: credit,
 	})
 }
 

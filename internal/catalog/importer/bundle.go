@@ -15,10 +15,25 @@ type Text struct {
 }
 
 // Photos are CDN-relative key prefixes, one per role; nil means no photo yet.
+// Credit is set for a free photo and covers every role; nil is a generated
+// photo. It's omitted when nil so credit-less bundles keep their checksum.
 type Photos struct {
-	Thumb *string `json:"thumb"`
-	Card  *string `json:"card"`
-	Hero  *string `json:"hero"`
+	Thumb  *string      `json:"thumb"`
+	Card   *string      `json:"card"`
+	Hero   *string      `json:"hero"`
+	Credit *PhotoCredit `json:"credit,omitempty"`
+}
+
+// PhotoCredit is a free photo's author and licence (CNT-6, D-CNT6-2). It's
+// stored as this JSON in the photo_credit columns.
+type PhotoCredit struct {
+	Author     string  `json:"author"`
+	AuthorURL  *string `json:"authorUrl"`
+	License    string  `json:"license"`
+	LicenseURL string  `json:"licenseUrl"`
+	SourceURL  string  `json:"sourceUrl"`
+	Title      *string `json:"title"`
+	Cropped    bool    `json:"cropped"`
 }
 
 type Region struct {

@@ -68,14 +68,46 @@
       "maxLength": 256
     },
     "photos": {
-      "description": "One key prefix per role; null or a missing role means no photo yet.",
+      "description": "One key prefix per role; null or a missing role means no photo yet. credit is set for a free photo; null or missing means a generated photo.",
       "type": ["object", "null"],
       "additionalProperties": false,
       "properties": {
         "thumb": { "$ref": "#/$defs/photoKey" },
         "card": { "$ref": "#/$defs/photoKey" },
-        "hero": { "$ref": "#/$defs/photoKey" }
+        "hero": { "$ref": "#/$defs/photoKey" },
+        "credit": { "$ref": "#/$defs/photoCredit" }
       }
+    },
+    "photoCredit": {
+      "description": "A free photo's author and licence (CNT-6). It covers every photo role and needs at least one photo key.",
+      "type": ["object", "null"],
+      "required": ["author", "license", "licenseUrl", "sourceUrl", "cropped"],
+      "additionalProperties": false,
+      "properties": {
+        "author": { "type": "string", "minLength": 1, "maxLength": 500, "pattern": "\\S" },
+        "authorUrl": { "$ref": "#/$defs/webUrl", "description": "The author's page at the source; http or https, or null." },
+        "license": {
+          "description": "CC0-1.0, PDM-1.0, or CC-BY / CC-BY-SA 2.0, 2.5, 3.0 or 4.0 (D-CNT6-2).",
+          "type": "string",
+          "pattern": "^(CC0-1\\.0|PDM-1\\.0|CC-BY(-SA)?-(2\\.0|2\\.5|3\\.0|4\\.0))$"
+        },
+        "licenseUrl": { "$ref": "#/$defs/httpsUrl", "description": "The licence deed." },
+        "sourceUrl": { "$ref": "#/$defs/httpsUrl", "description": "The photo's page at its source." },
+        "title": { "type": ["string", "null"], "maxLength": 500 },
+        "cropped": { "type": "boolean" }
+      }
+    },
+    "httpsUrl": {
+      "description": "An absolute https URL: a DNS host (letters, digits, dots and hyphens), an optional port, then printable ASCII only (percent-encode anything else).",
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^https://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*(:[0-9]{1,5})?([/?#][!-~]*)?$"
+    },
+    "webUrl": {
+      "description": "Like httpsUrl, over http or https, or null.",
+      "type": ["string", "null"],
+      "maxLength": 2048,
+      "pattern": "^https?://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*(:[0-9]{1,5})?([/?#][!-~]*)?$"
     },
     "region": {
       "type": "object",

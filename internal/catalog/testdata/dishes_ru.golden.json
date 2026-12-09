@@ -15,6 +15,15 @@
     "order": 1,
     "photos": {
       "card": "dishes/tortilla/card-5e6f7a8b",
+      "credit": {
+        "author": "Juan Pérez",
+        "authorUrl": null,
+        "cropped": false,
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tortilla_de_patatas.jpg",
+        "title": null
+      },
       "hero": "dishes/tortilla/hero-9c0d1e2f",
       "thumb": "dishes/tortilla/thumb-1a2b3c4d"
     },
@@ -26,6 +35,15 @@
         "nameEs": "Estilo Betanzos, jugosa",
         "photos": {
           "card": "dishes/tortilla/gal/card-7e8f9a0b",
+          "credit": {
+            "author": "María Fernández",
+            "authorUrl": "https://commons.wikimedia.org/wiki/User:Mar%C3%ADa_Fern%C3%A1ndez",
+            "cropped": true,
+            "license": "CC-BY-SA-4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+            "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tortilla_de_Betanzos.jpg",
+            "title": "Tortilla de Betanzos"
+          },
           "hero": "dishes/tortilla/gal/hero-1c2d3e4f",
           "thumb": "dishes/tortilla/gal/thumb-3a4b5c6d"
         },
@@ -41,6 +59,7 @@
         "nameEs": "Con chorizo",
         "photos": {
           "card": null,
+          "credit": null,
           "hero": null,
           "thumb": null
         },
@@ -68,6 +87,7 @@
     "order": 2,
     "photos": {
       "card": null,
+      "credit": null,
       "hero": null,
       "thumb": null
     },
@@ -79,6 +99,7 @@
         "nameEs": "Fabada asturiana",
         "photos": {
           "card": null,
+          "credit": null,
           "hero": null,
           "thumb": null
         },

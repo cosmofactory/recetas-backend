@@ -144,3 +144,26 @@ func variationsIn(dishes []Dish, regionKey string) []RegionVariation {
 	slices.SortStableFunc(out, func(a, b RegionVariation) int { return cmp.Compare(a.RegionRank, b.RegionRank) })
 	return out
 }
+
+// PhotoCredits lists every variation whose photos are a credited free photo,
+// in dish order, then the dish's variation order (CNT-6). Dish-level credits
+// aren't listed. It reads the memoised dish list.
+func (s *Service) PhotoCredits(ctx context.Context, l Locale) ([]RegionVariation, int64, error) {
+	dishes, version, err := s.Dishes(ctx, l)
+	if err != nil {
+		return nil, 0, err
+	}
+	return creditedVariations(dishes), version, nil
+}
+
+func creditedVariations(dishes []Dish) []RegionVariation {
+	var out []RegionVariation
+	for _, d := range dishes {
+		for _, v := range d.Variations {
+			if v.Photos.Credit != nil {
+				out = append(out, RegionVariation{DishKey: d.Key, DishName: d.Name, DishNameEs: d.NameEs, Variation: v})
+			}
+		}
+	}
+	return out
+}

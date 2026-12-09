@@ -193,6 +193,10 @@ func TestService_MemoisesListsPerLocaleAndContentVersion(t *testing.T) {
 			_, _, err := svc.Region(ctx, "ast", "en")
 			return err
 		}, wantLoads: map[string]int{"Regions/en": 1, "Dishes/en": 1}},
+		{name: "photo credits use the memoised dish list", call: func(svc *catalog.Service) error {
+			_, _, err := svc.PhotoCredits(ctx, "en")
+			return err
+		}, wantLoads: map[string]int{"Dishes/en": 1}},
 		{name: "new content version reloads regions", bumpVersion: 6, call: regions("en"), wantLoads: map[string]int{"Regions/en": 2, "Regions/ru": 1}},
 		{name: "new content version reloads dishes", call: dishes("en"), wantLoads: map[string]int{"Dishes/en": 2}},
 		{name: "repeat at new version is memoised", call: dishes("en"), wantLoads: map[string]int{"Dishes/en": 2}},
@@ -260,6 +264,8 @@ func serviceCalls() []serviceCall {
 		{"Recipe", methodRecipe, func(s *catalog.Service) error { _, _, err := s.Recipe(ctx, "tortilla", "gal", "ru"); return err }},
 		{"Dishes via content version", methodContentVersion, func(s *catalog.Service) error { _, _, err := s.Dishes(ctx, "ru"); return err }},
 		{"Recipe via content version", methodContentVersion, func(s *catalog.Service) error { _, _, err := s.Recipe(ctx, "tortilla", "gal", "ru"); return err }},
+		{"PhotoCredits", methodDishes, func(s *catalog.Service) error { _, _, err := s.PhotoCredits(ctx, "ru"); return err }},
+		{"PhotoCredits via content version", methodContentVersion, func(s *catalog.Service) error { _, _, err := s.PhotoCredits(ctx, "ru"); return err }},
 	}
 }
 

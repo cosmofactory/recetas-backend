@@ -94,3 +94,25 @@ func checkPhotos(t *testing.T, what string, p catalogtest.Photos, wantSet bool) 
 		}
 	}
 }
+
+// Only the tortilla dish (CC0, no author link or title, uncropped) and its
+// Betanzos variation (CC BY-SA, every field set, cropped) have free photos,
+// so readers are tested with a full credit, a sparse one and none (CNT-6).
+func TestDataCreditsOnTortillaAndBetanzosOnly(t *testing.T) {
+	for _, d := range catalogtest.Data().Dishes {
+		checkCredit(t, "dish "+d.Key, d.Photos.Credit, d.Key == "tortilla")
+		for _, v := range d.Variations {
+			checkCredit(t, "variation "+v.RecipeKey, v.Photos.Credit, v.RecipeKey == "tortilla-betanzos")
+		}
+	}
+}
+
+func checkCredit(t *testing.T, what string, c *catalogtest.PhotoCredit, wantSet bool) {
+	t.Helper()
+	if (c != nil) != wantSet {
+		t.Fatalf("%s credit: got set=%v, want set=%v", what, c != nil, wantSet)
+	}
+	if c != nil && (c.Author == "" || c.License == "" || c.LicenseURL == "" || c.SourceURL == "") {
+		t.Errorf("%s credit: got %+v, want author, license, licenseUrl and sourceUrl set", what, *c)
+	}
+}

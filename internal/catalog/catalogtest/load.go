@@ -2,6 +2,7 @@ package catalogtest
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"testing"
 
@@ -109,11 +110,11 @@ func (l *loader) insertDish(d Dish) {
 	id := l.queryID("dish "+d.Key, `
 		INSERT INTO dishes (key, sort_order, course, season,
 			is_vegetarian, is_seafood, has_pork, is_quick, is_slow_cooked,
-			photo_thumb, photo_card, photo_hero)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
+			photo_thumb, photo_card, photo_hero, photo_credit)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
 		d.Key, d.SortOrder, d.Course, d.Season,
 		d.Vegetarian, d.Seafood, d.Pork, d.Quick, d.SlowCooked,
-		d.Photos.Thumb, d.Photos.Card, d.Photos.Hero)
+		d.Photos.Thumb, d.Photos.Card, d.Photos.Hero, l.creditJSON("dish "+d.Key, d.Photos.Credit))
 	l.f.DishIDs[d.Key] = id
 
 	l.requireLocales("dish "+d.Key+" name", d.Name)
@@ -141,9 +142,11 @@ func (l *loader) insertVariation(at placement, v Variation) {
 		l.t.Fatalf("catalogtest: variation %s: unknown region %q", v.RecipeKey, v.RegionKey)
 	}
 	id := l.queryID("variation "+v.RecipeKey,
-		`INSERT INTO variations (dish_id, region_id, recipe_key, position, photo_thumb, photo_card, photo_hero)
-		VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-		at.dishID, regionID, v.RecipeKey, at.position, v.Photos.Thumb, v.Photos.Card, v.Photos.Hero)
+		`INSERT INTO variations (dish_id, region_id, recipe_key, position,
+			photo_thumb, photo_card, photo_hero, photo_credit)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+		at.dishID, regionID, v.RecipeKey, at.position,
+		v.Photos.Thumb, v.Photos.Card, v.Photos.Hero, l.creditJSON("variation "+v.RecipeKey, v.Photos.Credit))
 	l.f.VariationIDs[v.RecipeKey] = id
 
 	l.requireLocales("variation "+v.RecipeKey+" name", v.Name)
@@ -234,4 +237,21 @@ func (l *loader) insertTip(recipeID int64, position int, tip Text) {
 	l.insertPerLocale("tip translation",
 		`INSERT INTO recipe_tip_translations (recipe_id, position, locale, text) VALUES ($1, $2, $3, $4)`,
 		func(loc string) []any { return []any{recipeID, position, loc, tip[loc]} })
+}
+
+// creditJSON is a photo_credit column value: the bundle's credit object, or
+// NULL for a generated photo.
+func (l *loader) creditJSON(what string, c *PhotoCredit) []byte {
+	l.t.Helper()
+	if c == nil {
+		return nil
+	}
+	raw, err := json.Marshal(map[string]any{
+		"author": c.Author, "authorUrl": c.AuthorURL, "license": c.License, "licenseUrl": c.LicenseURL,
+		"sourceUrl": c.SourceURL, "title": c.Title, "cropped": c.Cropped,
+	})
+	if err != nil {
+		l.t.Fatalf("catalogtest: %s photo credit: %v", what, err)
+	}
+	return raw
 }

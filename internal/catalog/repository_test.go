@@ -148,11 +148,17 @@ func TestPGRepository_PhotosMapToTheirRoles(t *testing.T) {
 	requireLen(t, "fixture dishes", len(dishes), 2)
 	tortilla := dishes[0]
 	requireLen(t, "tortilla variations", len(tortilla.Variations), 2)
-	assertDeepEqual(t, "tortilla photos", tortilla.Photos,
+	assertDeepEqual(t, "tortilla photos", photoKeys(tortilla.Photos),
 		photos("dishes/tortilla/thumb-1a2b3c4d", "dishes/tortilla/card-5e6f7a8b", "dishes/tortilla/hero-9c0d1e2f"))
-	assertDeepEqual(t, "tortilla/gal photos", tortilla.Variations[0].Photos,
+	assertDeepEqual(t, "tortilla/gal photos", photoKeys(tortilla.Variations[0].Photos),
 		photos("dishes/tortilla/gal/thumb-3a4b5c6d", "dishes/tortilla/gal/card-7e8f9a0b", "dishes/tortilla/gal/hero-1c2d3e4f"))
 	assertDeepEqual(t, "tortilla/ast photos", tortilla.Variations[1].Photos, catalog.Photos{})
+}
+
+// photoKeys drops the credit, which repository_credits_test.go checks.
+func photoKeys(p catalog.Photos) catalog.Photos {
+	p.Credit = nil
+	return p
 }
 
 func requireLen(t *testing.T, what string, got, want int) {

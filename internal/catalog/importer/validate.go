@@ -117,6 +117,9 @@ func checkPhotos(ps *problems, at pointer, p *Photos, prefix string) {
 			ps.add(at.at(role.name), "photo key %q is not %s%s-<hash> (8-64 lowercase hex digits)", *role.key, prefix, role.name)
 		}
 	}
+	if p.Credit != nil {
+		checkCredit(ps, at.at("credit"), *p)
+	}
 }
 
 func validPhotoKey(key, prefix string) bool {

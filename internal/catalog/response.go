@@ -20,7 +20,45 @@ func internalBody() apigen.InternalJSONResponse {
 }
 
 func toAPIPhotos(p Photos) apigen.Photos {
-	return apigen.Photos{Thumb: p.Thumb, Card: p.Card, Hero: p.Hero}
+	out := apigen.Photos{Thumb: p.Thumb, Card: p.Card, Hero: p.Hero}
+	if p.Credit != nil {
+		credit := toAPICredit(*p.Credit)
+		out.Credit = &credit
+	}
+	return out
+}
+
+func toAPICredit(c PhotoCredit) apigen.PhotoCredit {
+	return apigen.PhotoCredit{
+		Author:     c.Author,
+		AuthorUrl:  c.AuthorURL,
+		License:    c.License,
+		LicenseUrl: c.LicenseURL,
+		SourceUrl:  c.SourceURL,
+		Title:      c.Title,
+		Cropped:    c.Cropped,
+	}
+}
+
+// toAPICreditedPhoto maps one of Service.PhotoCredits' items, whose photos
+// always have a credit.
+func toAPICreditedPhoto(v RegionVariation) apigen.CreditedPhoto {
+	var credit apigen.PhotoCredit
+	if v.Photos.Credit != nil {
+		credit = toAPICredit(*v.Photos.Credit)
+	}
+	return apigen.CreditedPhoto{
+		DishKey:       v.DishKey,
+		DishName:      v.DishName,
+		DishNameEs:    v.DishNameEs,
+		RegionKey:     v.RegionKey,
+		RegionName:    nullIfZero(v.RegionName),
+		VariationSlug: nullIfZero(v.VariationSlug),
+		RecipeKey:     v.RecipeKey,
+		Name:          v.Name,
+		NameEs:        v.NameEs,
+		Credit:        credit,
+	}
 }
 
 func toAPIRegions(regions []Region) []apigen.Region {

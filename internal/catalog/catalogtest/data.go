@@ -27,6 +27,8 @@ func unit(u string) *string { return &u }
 
 func photo(key string) *string { return &key }
 
+func optional(s string) *string { return &s }
+
 func galicia() Region {
 	return Region{
 		Key:       "gal",
@@ -77,6 +79,12 @@ func tortilla() Dish {
 			Thumb: photo("dishes/tortilla/thumb-1a2b3c4d"),
 			Card:  photo("dishes/tortilla/card-5e6f7a8b"),
 			Hero:  photo("dishes/tortilla/hero-9c0d1e2f"),
+			Credit: &PhotoCredit{
+				Author:     "Juan Pérez",
+				License:    "CC0-1.0",
+				LicenseURL: "https://creativecommons.org/publicdomain/zero/1.0/",
+				SourceURL:  "https://commons.wikimedia.org/wiki/File:Tortilla_de_patatas.jpg",
+			},
 		},
 		Variations: []Variation{tortillaBetanzos(), tortillaChorizo()},
 	}
@@ -114,6 +122,15 @@ func tortillaBetanzos() Variation {
 			Thumb: photo("dishes/tortilla/gal/thumb-3a4b5c6d"),
 			Card:  photo("dishes/tortilla/gal/card-7e8f9a0b"),
 			Hero:  photo("dishes/tortilla/gal/hero-1c2d3e4f"),
+			Credit: &PhotoCredit{
+				Author:     "María Fernández",
+				AuthorURL:  optional("https://commons.wikimedia.org/wiki/User:Mar%C3%ADa_Fern%C3%A1ndez"),
+				License:    "CC-BY-SA-4.0",
+				LicenseURL: "https://creativecommons.org/licenses/by-sa/4.0/",
+				SourceURL:  "https://commons.wikimedia.org/wiki/File:Tortilla_de_Betanzos.jpg",
+				Title:      optional("Tortilla de Betanzos"),
+				Cropped:    true,
+			},
 		},
 		Recipe: betanzosRecipe(),
 	}

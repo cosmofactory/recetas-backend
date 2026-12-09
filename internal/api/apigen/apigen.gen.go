@@ -136,6 +136,36 @@ func (e Unit) Valid() bool {
 // Course defines model for Course.
 type Course string
 
+// CreditedPhoto One variation whose photos are a credited free photo, named as on its recipe page.
+type CreditedPhoto struct {
+	// Credit Credit of a free photo (CNT-6, D-CNT6-2, D-CNT6-3), the same in every
+	// locale: licence codes and names are never translated. The site shows
+	// "Photo: {author} · {licence}", the author linked to `sourceUrl`, the
+	// licence to `licenseUrl`, plus " · cropped" when `cropped`.
+	Credit PhotoCredit `json:"credit"`
+
+	// DishKey Example: tortilla
+	DishKey    Slug   `json:"dishKey"`
+	DishName   string `json:"dishName"`
+	DishNameEs string `json:"dishNameEs"`
+
+	// Name The variation name.
+	Name   string `json:"name"`
+	NameEs string `json:"nameEs"`
+
+	// RecipeKey Example: tortilla
+	RecipeKey Slug `json:"recipeKey"`
+
+	// RegionKey Example: tortilla
+	RegionKey Slug `json:"regionKey"`
+
+	// RegionName The region's name; `null` exactly when `regionKey` is `esp`.
+	RegionName *string `json:"regionName"`
+
+	// VariationSlug Set exactly when `regionKey` is `esp`; `null` for a regional variation.
+	VariationSlug *string `json:"variationSlug"`
+}
+
 // Dish defines model for Dish.
 type Dish struct {
 	Course      Course `json:"course"`
@@ -196,12 +226,49 @@ type Ingredient struct {
 // Locale defines model for Locale.
 type Locale string
 
+// PhotoCredit Credit of a free photo (CNT-6, D-CNT6-2, D-CNT6-3), the same in every
+// locale: licence codes and names are never translated. The site shows
+// "Photo: {author} · {licence}", the author linked to `sourceUrl`, the
+// licence to `licenseUrl`, plus " · cropped" when `cropped`.
+type PhotoCredit struct {
+	Author string `json:"author"`
+
+	// AuthorUrl The author's profile page (http or https); `null` when the source has none.
+	AuthorUrl *string `json:"authorUrl"`
+
+	// Cropped The site shows a crop of the original.
+	Cropped bool `json:"cropped"`
+
+	// License SPDX-style code; CC0, the Public Domain Mark, CC BY or CC BY-SA 2.0-4.0.
+	//
+	// Example: CC-BY-SA-4.0
+	License string `json:"license"`
+
+	// LicenseUrl The licence deed (https).
+	LicenseUrl string `json:"licenseUrl"`
+
+	// SourceUrl The photo's page at its source, e.g. Wikimedia Commons (https).
+	SourceUrl string `json:"sourceUrl"`
+
+	// Title The photo's title at its source; `null` when it has none.
+	Title *string `json:"title"`
+}
+
+// PhotoCredits The Credits page's list, wrapped in an object.
+type PhotoCredits struct {
+	// Credits In dish order, then the dish's variation order. Empty before the first import or when no photo is free.
+	Credits []CreditedPhoto `json:"credits"`
+}
+
 // Photos Key prefixes in the media CDN (stack.md X3), e.g.
 // `dishes/tortilla/gal/hero-3f9a1c2b`. The frontend appends
 // `-<width>w.<ext>` and builds the `srcset`. `null` when there is no photo.
 type Photos struct {
 	// Card 3:2, widths 480 and 960.
 	Card *string `json:"card"`
+
+	// Credit The author and licence of a free photo (CNT-6); `null` for a generated photo or no photo. It covers every role.
+	Credit *PhotoCredit `json:"credit"`
 
 	// Hero 16:9, widths 800 and 1600.
 	Hero *string `json:"hero"`
@@ -398,6 +465,12 @@ type GetRecipeParams struct {
 	Lang *Lang `form:"lang,omitempty" json:"lang,omitempty"`
 }
 
+// ListPhotoCreditsParams defines parameters for ListPhotoCredits.
+type ListPhotoCreditsParams struct {
+	// Lang Locale of the human-readable fields. An unknown value is a 400.
+	Lang *Lang `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
 // ListRegionsParams defines parameters for ListRegions.
 type ListRegionsParams struct {
 	// Lang Locale of the human-readable fields. An unknown value is a 400.
@@ -424,6 +497,9 @@ type ServerInterface interface {
 	// GetRecipe The recipe of one variation (one dish in one region).
 	// (GET /v1/dishes/{dishKey}/variations/{regionKey}/recipe)
 	GetRecipe(w http.ResponseWriter, r *http.Request, dishKey DishKey, regionKey RegionKey, params GetRecipeParams)
+	// ListPhotoCredits Every credited (free) variation photo, for the Credits page.
+	// (GET /v1/photo-credits)
+	ListPhotoCredits(w http.ResponseWriter, r *http.Request, params ListPhotoCreditsParams)
 	// ListRegions All regions, in map/region order. Never `esp`.
 	// (GET /v1/regions)
 	ListRegions(w http.ResponseWriter, r *http.Request, params ListRegionsParams)
@@ -609,6 +685,39 @@ func (siw *ServerInterfaceWrapper) GetRecipe(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetRecipe(w, r, dishKey, regionKey, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPhotoCredits operation middleware
+func (siw *ServerInterfaceWrapper) ListPhotoCredits(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPhotoCreditsParams
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPhotoCredits(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -819,6 +928,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/dishes/{dishKey}", wrapper.GetDish)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/dishes/{dishKey}/variations/{regionKey}/recipe", wrapper.GetRecipe)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/dishes/{dishKey}/variations/esp/{variationSlug}/recipe", wrapper.GetSpainWideRecipe)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/photo-credits", wrapper.ListPhotoCredits)
 
 	return m
 }
@@ -1192,6 +1302,83 @@ func (response GetRecipe500JSONResponse) VisitGetRecipeResponse(w http.ResponseW
 	return err
 }
 
+type ListPhotoCreditsRequestObject struct {
+	Params ListPhotoCreditsParams
+}
+
+type ListPhotoCreditsResponseObject interface {
+	VisitListPhotoCreditsResponse(w http.ResponseWriter) error
+}
+
+type ListPhotoCredits200ResponseHeaders struct {
+	CacheControl *string
+	ETag         *string
+}
+
+type ListPhotoCredits200JSONResponse struct {
+	Body    PhotoCredits
+	Headers ListPhotoCredits200ResponseHeaders
+}
+
+func (response ListPhotoCredits200JSONResponse) VisitListPhotoCreditsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ETag != nil {
+		w.Header().Set("ETag", fmt.Sprint(*response.Headers.ETag))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPhotoCredits304Response = NotModifiedResponse
+
+func (response ListPhotoCredits304Response) VisitListPhotoCreditsResponse(w http.ResponseWriter) error {
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ETag != nil {
+		w.Header().Set("ETag", fmt.Sprint(*response.Headers.ETag))
+	}
+	w.WriteHeader(304)
+	return nil
+}
+
+type ListPhotoCredits400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response ListPhotoCredits400JSONResponse) VisitListPhotoCreditsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPhotoCredits500JSONResponse struct{ InternalJSONResponse }
+
+func (response ListPhotoCredits500JSONResponse) VisitListPhotoCreditsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListRegionsRequestObject struct {
 	Params ListRegionsParams
 }
@@ -1375,6 +1562,9 @@ type StrictServerInterface interface {
 	// GetRecipe The recipe of one variation (one dish in one region).
 	// (GET /v1/dishes/{dishKey}/variations/{regionKey}/recipe)
 	GetRecipe(ctx context.Context, request GetRecipeRequestObject) (GetRecipeResponseObject, error)
+	// ListPhotoCredits Every credited (free) variation photo, for the Credits page.
+	// (GET /v1/photo-credits)
+	ListPhotoCredits(ctx context.Context, request ListPhotoCreditsRequestObject) (ListPhotoCreditsResponseObject, error)
 	// ListRegions All regions, in map/region order. Never `esp`.
 	// (GET /v1/regions)
 	ListRegions(ctx context.Context, request ListRegionsRequestObject) (ListRegionsResponseObject, error)
@@ -1524,6 +1714,32 @@ func (sh *strictHandler) GetRecipe(w http.ResponseWriter, r *http.Request, dishK
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetRecipeResponseObject); ok {
 		if err := validResponse.VisitGetRecipeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPhotoCredits operation middleware
+func (sh *strictHandler) ListPhotoCredits(w http.ResponseWriter, r *http.Request, params ListPhotoCreditsParams) {
+	var request ListPhotoCreditsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPhotoCredits(ctx, request.(ListPhotoCreditsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPhotoCredits")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPhotoCreditsResponseObject); ok {
+		if err := validResponse.VisitListPhotoCreditsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -1,6 +1,10 @@
 package catalog
 
-import "github.com/cosmofactory/recetas-backend/internal/catalog/catalogdb"
+import (
+	"fmt"
+
+	"github.com/cosmofactory/recetas-backend/internal/catalog/catalogdb"
+)
 
 func regionsFromRows(rows []catalogdb.ListRegionsRow, l Locale) ([]Region, error) {
 	regions := make([]Region, 0, len(rows))
@@ -46,14 +50,22 @@ func dishesFromRows(rows []catalogdb.ListDishesRow, l Locale) ([]Dish, error) {
 		if err != nil {
 			return nil, err
 		}
-		dishes = append(dishes, dishFromRow(row, i+1))
+		dish, err := dishFromRow(row, i+1)
+		if err != nil {
+			return nil, err
+		}
+		dishes = append(dishes, dish)
 	}
 	return dishes, nil
 }
 
 // dishFromRow maps a row whose translations firstMissing has checked; order
 // is its 1-based position in the display-ordered rows.
-func dishFromRow(row catalogdb.ListDishesRow, order int) Dish {
+func dishFromRow(row catalogdb.ListDishesRow, order int) (Dish, error) {
+	credit, err := creditFromColumn(row.PhotoCredit)
+	if err != nil {
+		return Dish{}, fmt.Errorf("dish %s: %w", row.Key, err)
+	}
 	return Dish{
 		Key:         row.Key,
 		Order:       order,
@@ -69,8 +81,8 @@ func dishFromRow(row catalogdb.ListDishesRow, order int) Dish {
 		},
 		Course: row.Course,
 		Season: row.Season,
-		Photos: Photos{Thumb: row.PhotoThumb, Card: row.PhotoCard, Hero: row.PhotoHero},
-	}
+		Photos: Photos{Thumb: row.PhotoThumb, Card: row.PhotoCard, Hero: row.PhotoHero, Credit: credit},
+	}, nil
 }
 
 // attachVariations appends each variation to its dish, keeping the rows'
@@ -102,6 +114,10 @@ func variationFromRow(row catalogdb.ListVariationsRow, l Locale) (Variation, err
 	if err != nil {
 		return Variation{}, err
 	}
+	credit, err := creditFromColumn(row.PhotoCredit)
+	if err != nil {
+		return Variation{}, fmt.Errorf("variation %s: %w", row.RecipeKey, err)
+	}
 	return Variation{
 		RegionKey:     at.regionKey,
 		RegionName:    valueOr(row.RegionName),
@@ -110,7 +126,7 @@ func variationFromRow(row catalogdb.ListVariationsRow, l Locale) (Variation, err
 		Name:          *row.Name,
 		NameEs:        *row.NameEs,
 		Description:   *row.Description,
-		Photos:        Photos{Thumb: row.PhotoThumb, Card: row.PhotoCard, Hero: row.PhotoHero},
+		Photos:        Photos{Thumb: row.PhotoThumb, Card: row.PhotoCard, Hero: row.PhotoHero, Credit: credit},
 		Score:         row.Score,
 	}, nil
 }
@@ -118,6 +134,10 @@ func variationFromRow(row catalogdb.ListVariationsRow, l Locale) (Variation, err
 func recipeFromRow(row recipeRow, l Locale) (Recipe, error) {
 	if err := recipeRowMissing(row, l); err != nil {
 		return Recipe{}, err
+	}
+	credit, err := creditFromColumn(row.PhotoCredit)
+	if err != nil {
+		return Recipe{}, fmt.Errorf("recipe %s: %w", row.RecipeKey, err)
 	}
 	at := placeOf(row.RegionKey, row.Slug)
 	return Recipe{
@@ -133,7 +153,7 @@ func recipeFromRow(row recipeRow, l Locale) (Recipe, error) {
 		TimeMinutes:   int(row.TimeMinutes),
 		TimeNote:      row.TimeNote,
 		BaseServings:  int(row.BaseServings),
-		Photos:        Photos{Thumb: row.PhotoThumb, Card: row.PhotoCard, Hero: row.PhotoHero},
+		Photos:        Photos{Thumb: row.PhotoThumb, Card: row.PhotoCard, Hero: row.PhotoHero, Credit: credit},
 	}, nil
 }
 

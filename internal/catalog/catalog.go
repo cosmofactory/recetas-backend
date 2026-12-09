@@ -16,11 +16,25 @@ const localeSpanish Locale = "es"
 // equals importer.SpainWideRegionKey; the server doesn't import the importer.
 const spainWideRegionKey = "esp"
 
-// Photos are media object key prefixes; nil means no photo yet.
+// Photos are media object key prefixes; nil means no photo yet. Credit is
+// set for a free photo and nil for a generated one; it covers every role.
 type Photos struct {
-	Thumb *string
-	Card  *string
-	Hero  *string
+	Thumb  *string
+	Card   *string
+	Hero   *string
+	Credit *PhotoCredit
+}
+
+// PhotoCredit is a free photo's author and licence (CNT-6, D-CNT6-2), the
+// same in every locale. AuthorURL and Title are nil when the source has none.
+type PhotoCredit struct {
+	Author     string
+	AuthorURL  *string
+	License    string
+	LicenseURL string
+	SourceURL  string
+	Title      *string
+	Cropped    bool
 }
 
 type Region struct {

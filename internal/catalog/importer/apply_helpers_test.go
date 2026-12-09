@@ -413,7 +413,18 @@ func photosOf(p *importer.Photos) catalog.Photos {
 	if p == nil {
 		return catalog.Photos{}
 	}
-	return catalog.Photos{Thumb: p.Thumb, Card: p.Card, Hero: p.Hero}
+	return catalog.Photos{Thumb: p.Thumb, Card: p.Card, Hero: p.Hero, Credit: creditOf(p.Credit)}
+}
+
+// creditOf is nil for a generated photo.
+func creditOf(c *importer.PhotoCredit) *catalog.PhotoCredit {
+	if c == nil {
+		return nil
+	}
+	return &catalog.PhotoCredit{
+		Author: c.Author, AuthorURL: c.AuthorURL, License: c.License, LicenseURL: c.LicenseURL,
+		SourceURL: c.SourceURL, Title: c.Title, Cropped: c.Cropped,
+	}
 }
 
 // recipeTreeRows counts the rows a variation and its recipe occupy, by table.
